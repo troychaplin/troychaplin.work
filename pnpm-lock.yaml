@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@troychaplin/parlour-ui':
-        specifier: ^0.5.0
-        version: 0.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.6.0
+        version: 0.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       marked:
         specifier: ^18.4.0
         version: 18.4.0
@@ -526,8 +526,8 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@troychaplin/parlour-ui@0.5.0':
-    resolution: {integrity: sha512-VRQNogJWueKbfJK5P19APEhOu8YbcrZWTz4r9ZqcD0fY9o32KIFLeVAeJIMeDZTxYNdv/LjR/0rymwtshfosnQ==}
+  '@troychaplin/parlour-ui@0.6.0':
+    resolution: {integrity: sha512-Pfy1YWDmmsHirGeg/KtKXkMU7bAAL2RPb5s/wPFx/FpWRkOR4/Tj7YU0BeperDDeAYo9ZzXCt2LmzMN+qYRKcg==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -1135,7 +1135,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@troychaplin/parlour-ui@0.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@troychaplin/parlour-ui@0.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

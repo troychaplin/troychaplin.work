@@ -2,8 +2,9 @@
   Top of the sidebar inside a multi-page project's docs: a way back to its
   section, the project's name, status and version, and its external links.
 */
+import { Badge } from '@troychaplin/parlour-ui'
 import { Link } from 'react-router'
-import { projectPath, statusLabels } from '../../data/projects'
+import { projectPath, statusColors, statusLabels } from '../../data/projects'
 import type { SidebarProject } from '../../site'
 import { projectLinks } from '../../lib/projectLinks'
 import '../../styles/project.scss'
@@ -21,9 +22,9 @@ export function ProjectSidebarHeader({ project: { project, section, sectionPath 
                 <Link to={projectPath(project)}>{project.title}</Link>
             </p>
             <p className="project-sidebar-header__meta">
-                <span className={`project-status project-status--${project.status}`}>
+                <Badge status={statusColors[project.status]}>
                     {statusLabels[project.status]}
-                </span>
+                </Badge>
                 {project.version && <span>v{project.version}</span>}
                 {links.map((link) => (
                     <a key={link.href} href={link.href}>

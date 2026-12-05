@@ -67,8 +67,7 @@ export function Overview() {
             <CodeBlock code={CodeDataReact} color="medium" borderRadius="sm" />
 
             <SectionHeader
-                id="releases"
-                data-toc-label="Things I ship"
+                headingId="releases"
                 prefix="Releases · Open source"
                 title="Things I ship."
             />
@@ -79,8 +78,7 @@ export function Overview() {
             </GridGroup>
 
             <SectionHeader
-                id="experiments"
-                data-toc-label="Things I experiment with"
+                headingId="experiments"
                 prefix="Experiments · Open source"
                 title="Things I experiment with."
             />

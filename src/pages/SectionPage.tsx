@@ -33,8 +33,7 @@ export function SectionPage({ section }: { section: SectionInfo }) {
                 return (
                     <section key={status}>
                         <SectionHeader
-                            id={status}
-                            data-toc-label={statusLabels[status]}
+                            headingId={status}
                             prefix={`${statusLabels[status]} · ${items.length}`}
                             title={groupTitles[status]}
                         />

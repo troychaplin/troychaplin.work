@@ -14,13 +14,11 @@ import {
     SiteHeader,
     SkipLink,
 } from '@troychaplin/parlour-ui'
-import { useEffect, type FormEvent, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { links } from '../../data/resume'
 import { resolveRoute } from '../../site'
 import { ProjectSidebarHeader } from './ProjectSidebarHeader'
-import { usePageToc } from './usePageToc'
-import { SiteNavItem } from './SiteNavItem'
 
 const SITE_NAME = 'Troy Chaplin'
 
@@ -29,8 +27,9 @@ export function DocsShell({ children }: { children: ReactNode }) {
     const navigate = useNavigate()
     const [searchParams] = useSearchParams()
     const route = resolveRoute(pathname)
-    const toc = usePageToc(pathname)
-    const hasToc = route.showToc && toc.length > 1
+    // DocsToc builds the list from the article's headings and hides itself, and the
+    // Toc column and dropdown with it, when there are fewer than two.
+    const hasToc = route.showToc
     const hasBar = route.showBreadcrumb || hasToc
 
     useEffect(() => {
@@ -47,12 +46,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
     }, [pathname, hash])
 
     // Keep searching inside the app instead of a full page load.
-    const onSearch = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault()
-        const query = new FormData(event.currentTarget).get('q')?.toString().trim() ?? ''
-        navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search')
-    }
-
+    const onSearch = (query: string) => navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search')
 
     return (
         <>
@@ -83,27 +77,25 @@ export function DocsShell({ children }: { children: ReactNode }) {
                         placeholder="Search the site"
                         shortcutHint="⌘K"
                         shortcutKey="k"
-                        defaultValue={pathname === '/search' ? (searchParams.get('q') ?? '') : undefined}
-                        key={pathname === '/search' ? searchParams.get('q') : 'search'}
-                        onSubmit={onSearch}
+                        value={pathname === '/search' ? (searchParams.get('q') ?? '') : ''}
+                        onSearch={onSearch}
                     />
-                    <DocsNav label={route.project ? `${route.project.project.title} docs` : 'Site'}>
+                    <DocsNav variant="simple" label={route.project ? `${route.project.project.title} docs` : 'Site'}>
                         {route.nav.map((chapter) => (
                             <DocsNav.Chapter
                                 key={`${route.project?.project.slug ?? 'site'}-${chapter.prefix}`}
                                 prefix={chapter.prefix}
                                 title={chapter.title}
-                                progress={String(chapter.pages.length)}
-                                progressLabel={`${chapter.pages.length} pages`}
                             >
                                 {chapter.pages.map((page) => (
-                                    <SiteNavItem
+                                    <DocsNav.Item
                                         key={page.path}
                                         href={page.path}
+                                        external={page.external}
                                         status={page.path === route.activePath ? 'current' : 'unread'}
                                     >
                                         {page.title}
-                                    </SiteNavItem>
+                                    </DocsNav.Item>
                                 ))}
                             </DocsNav.Chapter>
                         ))}
@@ -113,11 +105,10 @@ export function DocsShell({ children }: { children: ReactNode }) {
                 <DocsLayout.Main>
                     {hasBar && (
                         <DocsLayout.Bar isSticky>
-                            {/* Empty span keeps the dropdown on the right when the breadcrumb is off. */}
-                            {route.showBreadcrumb ? <Breadcrumb items={route.breadcrumb} /> : <span />}
+                            {route.showBreadcrumb && <Breadcrumb items={route.breadcrumb} />}
                             {hasToc && (
                                 <DocsLayout.TocDropdown>
-                                    <DocsToc items={toc} />
+                                    <DocsToc auto />
                                 </DocsLayout.TocDropdown>
                             )}
                         </DocsLayout.Bar>
@@ -133,7 +124,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
 
                     {hasToc && (
                         <DocsLayout.Toc isSticky>
-                            <DocsToc items={toc} />
+                            <DocsToc auto />
                         </DocsLayout.Toc>
                     )}
                 </DocsLayout.Main>

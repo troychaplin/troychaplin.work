@@ -81,6 +81,13 @@ export const statusLabels: Record<ProjectStatus, string> = {
     experimental: 'Experimental',
 }
 
+// Badge status dot for each project status
+export const statusColors: Record<ProjectStatus, 'success' | 'info' | 'warning'> = {
+    released: 'success',
+    beta: 'info',
+    experimental: 'warning',
+}
+
 export const getSection = (id: SectionId) => sections.find((section) => section.id === id)!
 
 export const projectsIn = (id: SectionId) => projects.filter((project) => project.section === id)

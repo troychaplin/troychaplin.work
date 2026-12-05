@@ -4,10 +4,9 @@
   project's index.md if it has one. Other pages render their markdown.
   The breadcrumb, sidebar and prev/next links come from DocsShell.
 */
-import { Article, HeroHeader } from '@troychaplin/parlour-ui'
-import type { MouseEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { statusLabels } from '../data/projects'
+import { Article, Badge, HeroHeader } from '@troychaplin/parlour-ui'
+import { useLocation } from 'react-router'
+import { statusColors, statusLabels } from '../data/projects'
 import { findDocsPage, sectionTitle } from '../lib/docs'
 import { projectLinks } from '../lib/projectLinks'
 import { normalizePath } from '../site'
@@ -16,35 +15,12 @@ import '../styles/project.scss'
 
 export function DocsPage() {
     const { pathname } = useLocation()
-    const navigate = useNavigate()
     const found = findDocsPage(normalizePath(pathname))
 
     if (!found) return <NotFound />
     const { project: docs, page } = found
     const { project } = docs
     const isOverview = page === docs.overview
-
-    // Markdown links are plain anchors; keep internal ones inside the app.
-    const onClick = (event: MouseEvent<HTMLDivElement>) => {
-        const anchor = (event.target as HTMLElement).closest('a')
-        const href = anchor?.getAttribute('href')
-        if (
-            !anchor ||
-            !href?.startsWith('/') ||
-            href.startsWith('//') ||
-            anchor.target ||
-            event.defaultPrevented ||
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-        ) {
-            return
-        }
-        event.preventDefault()
-        navigate(href)
-    }
 
     return (
         <>
@@ -57,9 +33,9 @@ export function DocsPage() {
                 <>
                     <p>{project.description}</p>
                     <p className="project-summary">
-                        <span className={`project-status project-status--${project.status}`}>
+                        <Badge status={statusColors[project.status]}>
                             {statusLabels[project.status]}
-                        </span>
+                        </Badge>
                         {project.version && <span>Version {project.version}</span>}
                         {projectLinks(project).map((link) => (
                             <a key={link.href} href={link.href}>
@@ -73,10 +49,8 @@ export function DocsPage() {
 
             {(!isOverview || docs.hasOverviewContent) && (
                 // Content comes from our own repo markdown files, so rendering the HTML is safe.
-                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegates clicks on the links inside, which are already keyboard accessible
-                <div onClick={onClick}>
-                    <Article content={page.html} />
-                </div>
+                // Its internal links go through LinkProvider's navigate, set in main.tsx.
+                <Article content={page.html} />
             )}
         </>
     )

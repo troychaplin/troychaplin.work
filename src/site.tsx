@@ -36,12 +36,16 @@ export interface SiteChapter {
     prefix: string
     title: string
     pages: SitePage[]
+    // Sidebar-only links to other sites, listed after the chapter's pages.
+    // They have no route, breadcrumb or prev/next entry.
+    externalLinks?: { href: string; title: string }[]
 }
 
 export const chapters: SiteChapter[] = [
     {
         prefix: '00',
         title: 'Start here',
+        externalLinks: [{ href: 'https://troychaplin.ca', title: 'Writing' }],
         pages: [
             {
                 path: '/',
@@ -129,16 +133,24 @@ export const allPages: FlatPage[] = chapters.flatMap((chapter) =>
 export interface NavChapter {
     prefix: string
     title: string
-    pages: { path: string; title: string }[]
+    // `external` entries point at another site and open as plain links.
+    pages: { path: string; title: string; external?: boolean }[]
 }
 
 const mainNav: NavChapter[] = [
     ...chapters
         .filter((chapter) => !sectionChapters.includes(chapter))
-        .map(({ prefix, title, pages }) => ({
+        .map(({ prefix, title, pages, externalLinks = [] }) => ({
             prefix,
             title,
-            pages: pages.map(({ path, title: pageTitle }) => ({ path, title: pageTitle })),
+            pages: [
+                ...pages.map(({ path, title: pageTitle }) => ({ path, title: pageTitle })),
+                ...externalLinks.map(({ href, title: linkTitle }) => ({
+                    path: href,
+                    title: linkTitle,
+                    external: true,
+                })),
+            ],
         })),
     ...sections.map((section, i) => ({
         prefix: sectionChapters[i].prefix,
