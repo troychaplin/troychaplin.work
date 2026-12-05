@@ -24,6 +24,7 @@ export interface SitePage {
     title: string
     description?: string
     keywords?: string[]
+    // Width of the article column. Defaults to 'alignwide'; use 'aligncontent' for prose.
     contentWidth?: ContentWidth
     // Show the breadcrumb in the bar above the article. Defaults to true.
     breadcrumb?: boolean
@@ -51,7 +52,6 @@ export const chapters: SiteChapter[] = [
                 path: '/',
                 title: 'Overview',
                 description: 'Plugins, projects and open source contributions.',
-                contentWidth: 'alignwide',
                 breadcrumb: false,
                 element: <Overview />,
             },
@@ -113,7 +113,6 @@ const sectionChapters: SiteChapter[] = sections.map((section, i) => ({
             title: section.title,
             description: section.intro,
             keywords: section.keywords,
-            contentWidth: 'alignwide',
             element: <SectionPage section={section} />,
         },
     ],
@@ -222,7 +221,7 @@ function resolveDocs(path: string): RouteInfo | undefined {
     const shared = {
         title: page === docs.overview ? docs.title : `${page.title} · ${docs.title}`,
         activePath: page.path,
-        contentWidth: 'aligncontent' as const,
+        contentWidth: 'alignwide' as const,
         breadcrumb,
         showBreadcrumb: page.showBreadcrumb,
         showToc: page.showToc,
@@ -270,7 +269,7 @@ export function resolveRoute(pathname: string): RouteInfo {
         return {
             title: page.title,
             activePath: page.path,
-            contentWidth: page.contentWidth ?? 'aligncontent',
+            contentWidth: page.contentWidth ?? 'alignwide',
             breadcrumb: crumbs,
             showBreadcrumb: page.breadcrumb ?? true,
             showToc: page.toc ?? false,
@@ -286,7 +285,7 @@ export function resolveRoute(pathname: string): RouteInfo {
     if (path === '/search') {
         return {
             title: 'Search',
-            contentWidth: 'aligncontent',
+            contentWidth: 'alignwide',
             breadcrumb: [{ label: 'Search' }],
             showBreadcrumb: true,
             showToc: false,
@@ -296,7 +295,7 @@ export function resolveRoute(pathname: string): RouteInfo {
 
     return {
         title: 'Page not found',
-        contentWidth: 'aligncontent',
+        contentWidth: 'alignwide',
         breadcrumb: [{ label: 'Page not found' }],
         showBreadcrumb: true,
         showToc: false,
