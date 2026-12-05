@@ -1,0 +1,19 @@
+// Sidebar tweaks on top of Parlour's DocsNav.
+
+// Parlour's stylesheet can load after this one, so these selectors carry one
+// extra class to win regardless of order.
+
+// Pin the status icon to the first line when a title wraps.
+.parlour-docs-nav .parlour-docs-nav__items .parlour-docs-nav__item {
+    align-items: flex-start;
+}
+
+.parlour-docs-nav__item .parlour-docs-nav__icon {
+    margin-block-start: calc((1lh - 1em) / 2);
+}
+
+// Chapter page counts sit quietly beside the title.
+.parlour-docs-nav__summary .parlour-docs-nav__progress {
+    font-size: var(--parlour--font-size-2-x-small);
+    color: var(--parlour--color-neutral-600);
+}

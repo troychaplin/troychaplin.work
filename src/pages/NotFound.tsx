@@ -1,12 +1,14 @@
+import { HeroHeader } from '@troychaplin/parlour-ui'
 import { Link } from 'react-router'
 
 export function NotFound() {
-  return (
-    <>
-      <h1>Page not found</h1>
-      <p>
-        That page doesn&rsquo;t exist. <Link to="/">Back to home</Link>.
-      </p>
-    </>
-  )
+    return (
+        <>
+            <HeroHeader prefix="404" title="Page not" titleAccent="found." />
+            <p>
+                That page doesn’t exist. Try the search in the sidebar, or go{' '}
+                <Link to="/">back to the overview</Link>.
+            </p>
+        </>
+    )
 }

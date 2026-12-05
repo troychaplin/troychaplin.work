@@ -29,9 +29,24 @@ gtag('config', '${id}');`,
   }
 }
 
+// Drops `"draft": true` entries from the project catalogue in production builds,
+// so placeholder projects never reach the bundle. `pnpm dev` keeps them.
+function stripDraftProjects(): Plugin {
+  return {
+    name: 'strip-draft-projects',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.endsWith('/src/data/projects.json')) return
+      const projects = JSON.parse(code) as { draft?: boolean }[]
+      return { code: JSON.stringify(projects.filter((project) => !project.draft)), map: null }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), googleAnalytics(GA_MEASUREMENT_ID)],
+  plugins: [stripDraftProjects(), react(), googleAnalytics(GA_MEASUREMENT_ID)],
   css: {
     preprocessorOptions: {
       scss: {

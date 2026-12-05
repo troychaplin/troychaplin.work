@@ -1,34 +1,27 @@
 /*
-  Main application component with routing and layout.
+  Routes come from the site map in src/site.tsx, plus project docs from
+  src/content/docs; every page renders inside the documentation layout.
 */
 import { Route, Routes } from 'react-router'
-import { Layout } from './blocks/Layout/Layout'
-
-/*
-  Primary application component with routing and layout.
-*/
-import { About } from './pages/About'
-import { Blog } from './pages/Blog'
-import { BlogPost } from './pages/BlogPost'
-import { Contact } from './pages/Contact'
-import { Home } from './pages/Home'
+import { DocsShell } from './blocks/DocsShell/DocsShell'
+import { DocsPage } from './pages/DocsPage'
 import { NotFound } from './pages/NotFound'
-import { Work } from './pages/Work'
+import { Search } from './pages/Search'
+import { allPages } from './site'
 
 function App() {
-  return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/work" element={<Work />} />
-        <Route path="/blog" element={<Blog />} />
-        <Route path="/blog/:slug" element={<BlogPost />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Layout>
-  )
+    return (
+        <DocsShell>
+            <Routes>
+                {allPages.map((page) => (
+                    <Route key={page.path} path={page.path} element={page.element} />
+                ))}
+                <Route path="/docs/*" element={<DocsPage />} />
+                <Route path="/search" element={<Search />} />
+                <Route path="*" element={<NotFound />} />
+            </Routes>
+        </DocsShell>
+    )
 }
 
 export default App
