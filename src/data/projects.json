@@ -29,7 +29,7 @@
         "status": "released",
         "type": "WordPress Plugin",
         "icon": "wordpress",
-        "version": "1.1.1",
+        "version": "2.0.1",
         "description": "Block Finder adds a dashboard widget that searches your entire site for any core or custom block.",
         "href": "https://wordpress.org/plugins/block-finder/",
         "repo": "https://github.com/troychaplin/block-finder",

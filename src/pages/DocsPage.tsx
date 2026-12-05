@@ -9,6 +9,7 @@ import { useLocation } from 'react-router'
 import { statusColors, statusLabels } from '../data/projects'
 import { findDocsPage, sectionTitle } from '../lib/docs'
 import { projectLinks } from '../lib/projectLinks'
+import { renderDocsHtml } from '../lib/renderDocs'
 import { normalizePath } from '../site'
 import { NotFound } from './NotFound'
 import '../styles/project.scss'
@@ -16,6 +17,8 @@ import '../styles/project.scss'
 export function DocsPage() {
     const { pathname } = useLocation()
     const found = findDocsPage(normalizePath(pathname))
+    const html = found?.page.html
+    const content = html ? renderDocsHtml(html) : null
 
     if (!found) return <NotFound />
     const { project: docs, page } = found
@@ -49,8 +52,9 @@ export function DocsPage() {
 
             {(!isOverview || docs.hasOverviewContent) && (
                 // Content comes from our own repo markdown files, so rendering the HTML is safe.
-                // Its internal links go through LinkProvider's navigate, set in main.tsx.
-                <Article content={page.html} />
+                // Code fences become Parlour CodeBlocks (see renderDocs). Internal links go
+                // through LinkProvider's navigate, set in main.tsx.
+                <Article>{content}</Article>
             )}
         </>
     )

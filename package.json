@@ -12,7 +12,8 @@
     "deploy": "pnpm build && sf publish ./dist --prebuilt --space curious-wind --spa true"
   },
   "dependencies": {
-    "@troychaplin/parlour-ui": "0.6.0",
+    "@troychaplin/parlour-ui": "0.6.2",
+    "html-react-parser": "^6.1.10",
     "marked": "^18.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
