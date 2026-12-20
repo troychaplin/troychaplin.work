@@ -1,13 +1,23 @@
 /*
   Turns the HTML that renderMarkdown() produces into React, swapping plain
   elements for Parlour components. Markdown stays markdown: a fenced code block
-  becomes a CodeBlock without the author writing any JSX.
+  becomes a CodeBlock and a pipe table becomes a Table, without the author
+  writing any JSX.
 
-  Elements stay direct children of the article (no wrapper divs), so the docs
-  flow spacing and "On this page" heading scan see the same structure as before.
+  Elements stay direct children of the article (no wrapper divs other than the
+  ones the components render), so the docs flow spacing and "On this page"
+  heading scan see the same structure as before.
 */
-import { CodeBlock } from '@troychaplin/parlour-ui'
-import parse, { Element, type DOMNode, type HTMLReactParserOptions } from 'html-react-parser'
+import {
+    CodeBlock,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@troychaplin/parlour-ui'
+import parse, { domToReact, Element, type DOMNode, type HTMLReactParserOptions } from 'html-react-parser'
 import type { ReactNode } from 'react'
 
 // The decoded text inside a parsed node. marked escapes code, the parser decodes
@@ -18,30 +28,54 @@ function textOf(node: DOMNode): string {
     return ''
 }
 
+// Markdown column alignment (`:---:`, `---:`) arrives as align="center|right".
+const alignments = { left: 'start', center: 'center', right: 'end' } as const
+
+function alignOf(node: Element) {
+    return alignments[node.attribs.align as keyof typeof alignments]
+}
+
+// marked puts newlines between table elements. React warns about text nodes
+// inside <table>, <thead>, <tbody> and <tr>, so only element children are kept.
+const elementsOf = (node: Element) => node.children.filter((child) => child instanceof Element) as DOMNode[]
+
 const options: HTMLReactParserOptions = {
     replace(node) {
         if (!(node instanceof Element)) return undefined
+        const children = () => domToReact(node.children as DOMNode[], options)
+        const rows = () => domToReact(elementsOf(node), options)
 
-        // ```bash fences render as <pre><code class="language-bash">.
-        if (node.name === 'pre') {
-            const code = node.children.find(
-                (child): child is Element => child instanceof Element && child.name === 'code',
-            )
-            if (!code) return undefined
-            const language = code.attribs.class?.match(/language-(\S+)/)?.[1]
-            return (
-                <CodeBlock
-                    code={textOf(code).replace(/\n$/, '')}
-                    borderRadius="md"
-                    data-language={language}
-                />
-            )
+        switch (node.name) {
+            // ```bash fences render as <pre><code class="language-bash">.
+            case 'pre': {
+                const code = node.children.find(
+                    (child): child is Element => child instanceof Element && child.name === 'code',
+                )
+                if (!code) return undefined
+                const language = code.attribs.class?.match(/language-(\S+)/)?.[1]
+                return (
+                    <CodeBlock
+                        code={textOf(code).replace(/\n$/, '')}
+                        borderRadius="md"
+                        data-language={language}
+                    />
+                )
+            }
+            case 'table':
+                return <Table>{rows()}</Table>
+            case 'thead':
+                return <TableHead>{rows()}</TableHead>
+            case 'tbody':
+                return <TableBody>{rows()}</TableBody>
+            case 'tr':
+                return <TableRow>{rows()}</TableRow>
+            case 'th':
+                return <TableHeader align={alignOf(node)}>{children()}</TableHeader>
+            case 'td':
+                return <TableCell align={alignOf(node)}>{children()}</TableCell>
+            default:
+                return undefined
         }
-
-        // Tables render as plain <table> until Parlour has a Table component;
-        // map node.name === 'table' to it here.
-
-        return undefined
     },
 }
 
