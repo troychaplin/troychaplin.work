@@ -68,6 +68,20 @@ serve `index.html` and not a 404. `--spa true` turns on Spacefast's
 single-page-app fallback. It's passed explicitly in both the workflow and the
 `deploy` script.
 
+### Static HTML option
+
+`pnpm build:static` writes a separate `dist-static/` tree. Serve it from the domain root.
+Resolve existing files and directory indexes (including paths without a trailing slash)
+before handling misses. Serve `404.html` with HTTP 404 for unknown documents. Missing
+asset URLs must also return 404. An SPA rewrite to the home page would mask missing routes
+and can cause hydration errors. Keep the SPA flags only for `dist/`.
+
+`pnpm preview:static` models those rules locally. Before switching a live host, verify a
+direct request for `/docs/block-finder` returns the article in the response HTML,
+`/search?q=finder` loads and hydrates, and an unknown URL returns the 404 document and
+status. The canonical origin is defined in `src/metadata.ts`. The current tag workflow
+still uses `dist/` and `--spa true`.
+
 ## Configuration
 
 | Where | Name | Value |

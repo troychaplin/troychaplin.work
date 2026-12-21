@@ -13,6 +13,8 @@ const experiments = featured.filter((project) => project.status !== 'released')
 
 // Fisher–Yates shuffle on a copy, then take the first `count` items.
 function pickRandom<T>(items: T[], count: number): T[] {
+    // Static HTML and its first browser render must pick the same projects.
+    if (import.meta.env.MODE === 'static') return items.slice(0, count)
     const copy = [...items]
     for (let i = copy.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1))

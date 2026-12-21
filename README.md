@@ -29,7 +29,10 @@ pnpm dev
 | --- | --- |
 | `pnpm dev` | Dev server with HMR |
 | `pnpm build` | Type-check, then production build to `dist/` |
-| `pnpm preview` | Serve the production build locally |
+| `pnpm preview` | Serve the production SPA locally |
+| `pnpm build:static` | Generate HTML, metadata, a route manifest and a 404 document in `dist-static/` |
+| `pnpm preview:static` | Serve the generated pages and 404 document locally |
+| `pnpm test:rendering` | Build both modes, check entry size and run the browser tests |
 | `pnpm lint` | oxlint |
 | `pnpm run deploy` | Manual build + publish to Spacefast (escape hatch, see below) |
 
@@ -118,33 +121,8 @@ export function Testimonial() {
 }
 ```
 
-Every component `.scss` file automatically gets Parlour's Sass variables and
-breakpoint mixins. `vite.config.ts` injects `@use 'parlour-variables' as *;`
-from the installed package, so don't add that line yourself, or Sass reports a
-namespace collision. What's in scope:
-
-| Kind | Examples |
-| --- | --- |
-| Spacing | `$parlour-spacing-small`, `$parlour-spacing-x-large`, and the `$parlour-spacing` map |
-| Radius | `$parlour-radius-md`, and the `$parlour-radius` map |
-| Breakpoints | `$parlour-viewport-mobile` (600px), `$parlour-viewport-tablet` (768px) |
-| Mixins | `below-mobile`, `above-mobile`, `below-tablet`, `above-tablet` |
-
-Colours, font sizes and other tokens are CSS custom properties. Use them as
-`var(--parlour--color-black)` and so on, since Parlour's stylesheet is loaded
-globally.
-
-```scss
-.parlour-testimonial {
-  padding: $parlour-spacing-medium;
-  border-radius: $parlour-radius-md;
-  background-color: var(--parlour--color-neutral-50);
-
-  @include above-tablet {
-    padding: $parlour-spacing-x-large;
-  }
-}
-```
+Use the public CSS custom properties from Parlour, such as
+`var(--parlour--spacing-medium)`. The site does not inject private Sass files.
 
 Name classes the way Parlour does (`parlour-<component>`, BEM modifiers) so a
 finished prototype moves into Parlour unchanged. Check the name isn't already a
@@ -154,16 +132,43 @@ local copy. `@troychaplin/*` packages are exempt from pnpm's one-day minimum
 release age (see `pnpm-workspace.yaml`), so a fresh release installs straight
 away.
 
-The variables file is read from the package by path
-(`dist/styles/_parlour-variables.scss`), because Parlour's `exports` map doesn't
-list it. If a Parlour release moves or renames it, the build fails on the
-`@use`. Update the path in `vite.config.ts` to fix it.
+## Choosing a rendering mode
 
-## Routing
+Both modes share `src/App.tsx`, React Router, Parlour's LinkProvider adapter and the site map.
+`src/site.tsx` supplies the site pages. The project catalogue and Markdown under
+`src/content/docs/` supply the documentation. A Vite plugin compiles Markdown, excludes
+draft projects from production, and creates separate chunks for article bodies and search text.
 
-`react-router` v8, declarative (`BrowserRouter` / `Routes` / `Route`). Routes are
-declared in `src/App.tsx`; pages live in `src/pages/`.
+| | SPA (current release) | Static pages with hydration |
+| --- | --- | --- |
+| Build and preview | `pnpm build && pnpm preview` | `pnpm build:static && pnpm preview:static` |
+| First response | One app shell. JavaScript renders the route. | The requested page already has readable HTML, links, heading IDs and metadata. |
+| Hosting | Publish `dist/` with an SPA fallback. | Publish `dist-static/` with directory indexes and a real 404 response. |
+| Tradeoff | Simple hosting and random featured projects on each visit. | More HTML to build and store. Featured projects use catalogue order to keep hydration stable. |
 
-Because routing is client-side, the deploy must pass `--spa true` or a hard
-refresh on `/about` will 404. It's already in the release workflow and the
-`deploy` script — see [docs/deployment.md](docs/deployment.md).
+In static mode `scripts/build-static.mjs` builds the browser assets and a temporary server entry.
+`src/entry-server.tsx` enumerates routes and rejects duplicate normalized paths. The server
+bundle stays out of the published folder. No Node server is needed in production.
+`routes.json` records each path, canonical URL, title, description and Markdown headings.
+Rebuild when changing content. The static footer year is captured at build time.
+
+Open `/docs/block-finder` before enabling JavaScript to try the native sidebar menu,
+section links and tables. With JavaScript, React hydrates the page and subsequent links
+use client navigation. The browser fetches the current article chunk to hydrate it.
+Search terms are processed in the browser. Without JavaScript, `/search` provides an
+index of links. The chapter-wide toggle appears only when it can work.
+
+The release workflow and manual deploy command continue to publish the SPA.
+See [hosting requirements](docs/deployment.md#static-html-option) before changing that.
+Both production previews include analytics. Browser tests block external requests.
+
+## Rendering checks
+
+Run `pnpm exec playwright install chromium` once and `pnpm test:rendering` to check
+the route manifest against both builds, including hydration, internal navigation,
+direct search URLs, anchors and missing pages. Entry resources have gzip budgets of
+140,000 bytes for JavaScript and 15,000 bytes for CSS. Article and search chunks are deferred.
+
+## Mobile accessibility checks
+
+Run `pnpm exec playwright install chromium` once, then `pnpm test:mobile`. This builds and previews the site locally, runs axe on Block Finder and the experience page at 390px, and checks keyboard scrolling, cancelled searches, query changes and browser history.

@@ -14,36 +14,62 @@ import {
     SiteHeader,
     SkipLink,
 } from '@troychaplin/parlour-ui'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { links } from '../../data/resume'
 import { resolveRoute } from '../../site'
 import { ProjectSidebarHeader } from './ProjectSidebarHeader'
-
-const SITE_NAME = 'Troy Chaplin'
+import { useInteractive } from '../../lib/useInteractive'
+import { metadata } from '../../metadata'
 
 export function DocsShell({ children }: { children: ReactNode }) {
-    const { pathname, hash } = useLocation()
+    const { pathname, hash, key } = useLocation()
+    const previousKey = useRef(key)
     const navigate = useNavigate()
     const [searchParams] = useSearchParams()
     const route = resolveRoute(pathname)
-    // DocsToc builds the list from the article's headings and hides itself, and the
-    // Toc column and dropdown with it, when there are fewer than two.
-    const hasToc = route.showToc
+    const interactive = useInteractive()
+    const { path, title, description, canonical } = metadata(pathname, route)
+    const hasToc = route.showToc && (!route.headings || route.headings.length >= 2)
     const hasBar = route.showBreadcrumb || hasToc
 
     useEffect(() => {
-        document.title = pathname === '/' ? SITE_NAME : `${route.title} · ${SITE_NAME}`
-    }, [pathname, route.title])
+        document.title = title
+        document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+        const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+        if (canonical) {
+            const element = link ?? document.createElement('link')
+            element.rel = 'canonical'
+            element.href = canonical
+            if (!link) document.head.append(element)
+        } else {
+            link?.remove()
+        }
+    }, [title, description, canonical])
 
     // A new page starts at the top, unless the link points at a heading on it.
     useEffect(() => {
+        // Wait for a committed navigation, including query changes and history traversal.
+        // A cancelled search keeps its input and panel, and initial loads retain browser focus.
+        const changed = previousKey.current !== key
+        previousKey.current = key
+        if (changed) {
+            const sidebar = document.getElementById('docs-sidebar')
+            if (sidebar?.matches(':popover-open')) sidebar.hidePopover()
+        }
         if (hash) {
             document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
         } else {
+            if (changed) {
+                const heading = document.querySelector<HTMLElement>('main h1') ?? document.getElementById('main')
+                if (heading) {
+                    heading.tabIndex = -1
+                    heading.focus({ preventScroll: true })
+                }
+            }
             window.scrollTo(0, 0)
         }
-    }, [pathname, hash])
+    }, [key, hash])
 
     // Keep searching inside the app instead of a full page load.
     const onSearch = (query: string) => navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search')
@@ -77,10 +103,14 @@ export function DocsShell({ children }: { children: ReactNode }) {
                         placeholder="Search the site"
                         shortcutHint="⌘K"
                         shortcutKey="k"
-                        value={pathname === '/search' ? (searchParams.get('q') ?? '') : ''}
+                        value={interactive && path === '/search' ? (searchParams.get('q') ?? '') : ''}
                         onSearch={onSearch}
                     />
-                    <DocsNav variant="simple" label={route.project ? `${route.project.project.title} docs` : 'Site'}>
+                    <DocsNav
+                        showToggleAll={interactive}
+                        variant="simple"
+                        label={route.project ? `${route.project.project.title} docs` : 'Site'}
+                    >
                         {route.nav.map((chapter) => (
                             <DocsNav.Chapter
                                 key={`${route.project?.project.slug ?? 'site'}-${chapter.prefix}`}
@@ -108,7 +138,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
                             {route.showBreadcrumb && <Breadcrumb items={route.breadcrumb} />}
                             {hasToc && (
                                 <DocsLayout.TocDropdown>
-                                    <DocsToc auto />
+                                    <DocsToc items={route.headings} auto={!route.headings} />
                                 </DocsLayout.TocDropdown>
                             )}
                         </DocsLayout.Bar>
@@ -124,18 +154,18 @@ export function DocsShell({ children }: { children: ReactNode }) {
 
                     {hasToc && (
                         <DocsLayout.Toc isSticky>
-                            <DocsToc auto />
+                            <DocsToc items={route.headings} auto={!route.headings} />
                         </DocsLayout.Toc>
                     )}
                 </DocsLayout.Main>
             </DocsLayout>
             <SiteFooter
-                name={SITE_NAME}
+                name="Troy Chaplin"
+                year={import.meta.env.MODE === 'static' ? Number(import.meta.env.VITE_RENDER_YEAR) : undefined}
                 text={
                     <>
-                        Powered by{' '}
-                        <a href="https://troychaplin.github.io/parlour-ui/">Parlour UI</a>, an experimental React
-                        and WordPress framework
+                        Powered by <a href="https://troychaplin.github.io/parlour-ui/">Parlour UI</a>, an
+                        experimental React and WordPress framework
                     </>
                 }
                 github={links.github}

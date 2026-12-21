@@ -16,12 +16,12 @@ export function Experience() {
             {experience.map((role, i) => {
                 const id = `${slugify(`${role.title}-${role.company}`) || 'role'}-${i + 1}`
                 return (
-                    <section key={id} aria-labelledby={id}>
+                    <section key={id} aria-labelledby={`${id} ${id}-dates`}>
                         <h2 id={id}>
                             {role.title}, {role.company}
                         </h2>
                         <p>
-                            <em>
+                            <em id={`${id}-dates`}>
                                 {role.start} – {role.end}
                             </em>
                         </p>

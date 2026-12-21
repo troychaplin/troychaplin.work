@@ -12,7 +12,8 @@ import {
     ContentListTitle,
     HeroHeader,
 } from '@troychaplin/parlour-ui'
-import { useMemo } from 'react'
+import { use, useMemo } from 'react'
+import { useInteractive } from '../lib/useInteractive'
 import { useSearchParams } from 'react-router'
 import { getSection } from '../data/projects'
 import { docsProjects } from '../lib/docs'
@@ -26,22 +27,35 @@ interface Entry {
     text: string
 }
 
-function buildIndex(): Entry[] {
+let searchText: Promise<Record<string, string>> | undefined
+function loadSearchText() {
+    return (searchText ??= import('virtual:search-text').then((module) => module.default))
+}
+
+function buildIndex(text: Record<string, string>): Entry[] {
     const pages: Entry[] = allPages.map((page) => ({
-            href: page.path,
-            title: page.title,
-            label: page.chapter.title,
-            excerpt: page.description,
-            text: [page.title, page.description, ...(page.keywords ?? [])].join(' '),
-        }))
+        href: page.path,
+        title: page.title,
+        label: page.chapter.title,
+        excerpt: page.description,
+        text: [page.title, page.description, ...(page.keywords ?? [])].join(' '),
+    }))
 
     const docs: Entry[] = docsProjects.flatMap((project) =>
         project.pages.map((page) => ({
             href: page.path,
             title: page.title,
-            label: page === project.overview ? getSection(project.project.section).title : `${project.title} docs`,
+            label:
+                page === project.overview ? getSection(project.project.section).title : `${project.title} docs`,
             excerpt: page.description,
-            text: [project.title, project.project.type, page.title, page.description, page.text].join(' '),
+            text: [
+                project.title,
+                project.project.type,
+                page.title,
+                page.description,
+                project.project.description,
+                text[page.file],
+            ].join(' '),
         })),
     )
 
@@ -50,12 +64,14 @@ function buildIndex(): Entry[] {
 
 export function Search() {
     const [params] = useSearchParams()
-    const query = params.get('q')?.trim() ?? ''
-    const index = useMemo(() => buildIndex(), [])
+    const interactive = useInteractive()
+    const query = interactive ? (params.get('q')?.trim() ?? '') : ''
+    const text = query ? use(loadSearchText()) : undefined
+    const index = useMemo(() => buildIndex(text ?? {}), [text])
 
     const results = useMemo(() => {
         const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
-        if (terms.length === 0) return []
+        if (terms.length === 0) return index
         return index.filter((entry) => {
             const haystack = entry.text.toLowerCase()
             return terms.every((term) => haystack.includes(term))
@@ -65,13 +81,15 @@ export function Search() {
     return (
         <>
             <HeroHeader prefix="Search" title={query ? `“${query}”` : 'Search'} />
-            {!query && <p>Type in the search box in the sidebar to find pages, projects and docs.</p>}
+            {!query && <p>Browse all pages below. Searching by keyword requires JavaScript.</p>}
             {query && results.length === 0 && <p>Nothing matched. Try a shorter or different word.</p>}
             {results.length > 0 && (
                 <>
-                    <p role="status">
-                        {results.length} result{results.length === 1 ? '' : 's'}
-                    </p>
+                    {query && (
+                        <p role="status">
+                            {results.length} result{results.length === 1 ? '' : 's'}
+                        </p>
+                    )}
                     <ContentList>
                         {results.map((entry) => (
                             <ContentListItem key={`${entry.label}-${entry.href}-${entry.title}`}>

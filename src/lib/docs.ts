@@ -14,8 +14,7 @@
   sidebar; one with more pages gets its own sidebar of chapters.
 */
 import { projects, type Project } from '../data/projects'
-import catalogue from '../data/projects.json'
-import { parseFrontMatter, readBoolean, renderMarkdown } from './markdown'
+import files from 'virtual:docs'
 
 export interface DocsPage {
     path: string
@@ -23,9 +22,9 @@ export interface DocsPage {
     // Label in the sidebar; defaults to the title.
     navTitle: string
     description?: string
-    html: string
-    // Plain text of the page, for search.
-    text: string
+    file: string
+    headings: ParsedFile['headings']
+    load?: () => Promise<string>
     showToc: boolean
     showBreadcrumb: boolean
     projectSlug: string
@@ -56,12 +55,6 @@ export interface DocsProject {
 const START_SLUG = ''
 const START_TITLE = 'Start here'
 
-const files = import.meta.glob('../content/docs/**/*.md', {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-}) as Record<string, string>
-
 const ACRONYMS: Record<string, string> = {
     api: 'API',
     cli: 'CLI',
@@ -88,53 +81,49 @@ export function humanize(slug: string) {
         .join(' ')
 }
 
-interface ParsedFile {
-    file: string
-    data: Record<string, string>
-    body: string
-}
+type ParsedFile = (typeof files)[number]
 
-function toPage(parsed: ParsedFile, path: string, projectSlug: string, sectionSlug: string, fallbackTitle?: string): DocsPage {
+function toPage(
+    parsed: ParsedFile,
+    path: string,
+    projectSlug: string,
+    sectionSlug: string,
+    fallbackTitle?: string,
+): DocsPage {
     const title = parsed.data.title || fallbackTitle
     if (!title) {
         throw new Error(`[docs] ${parsed.file}: front matter needs a "title:"`)
     }
-    const html = renderMarkdown(parsed.body)
+    // React's use() needs the same promise on each render, including retries.
+    let article: Promise<string> | undefined
     return {
         path,
         title,
         navTitle: parsed.data.navTitle || title,
         description: parsed.data.description || undefined,
-        html,
-        text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '),
-        showToc: readBoolean(parsed.data.toc) ?? false,
-        showBreadcrumb: readBoolean(parsed.data.breadcrumb) ?? true,
+        file: parsed.file,
+        headings: parsed.headings,
+        load: parsed.hasBody ? () => (article ??= parsed.load()) : undefined,
+        showToc: parsed.data.toc === 'true',
+        showBreadcrumb: parsed.data.breadcrumb !== 'false',
         projectSlug,
         sectionSlug,
     }
 }
 
-const knownSlugs = new Set((catalogue as { slug: string }[]).map((entry) => entry.slug))
-
 function groupFiles() {
     // project slug → relative parts + parsed file
     const byProject = new Map<string, { parts: string[]; parsed: ParsedFile }[]>()
 
-    for (const [key, raw] of Object.entries(files)) {
-        const [folder, ...parts] = key.replace('../content/docs/', '').split('/')
-        const file = key.replace('../content/', '')
+    for (const parsed of files) {
+        const { file } = parsed
+        const [folder, ...parts] = file.split('/')
         const slug = stripOrder(folder)
-        if (!knownSlugs.has(slug)) {
-            // Production builds strip draft projects from the catalogue, so their docs are skipped.
-            if (import.meta.env.PROD) continue
-            throw new Error(`[docs] ${file}: no project with slug "${slug}" in src/data/projects.json`)
-        }
         if (parts.length === 0 || parts.length > 2) {
             throw new Error(`[docs] ${file}: docs go at most one folder deep inside a project`)
         }
-        const { data, body } = parseFrontMatter(raw)
         const list = byProject.get(slug) ?? []
-        list.push({ parts, parsed: { file, data, body } })
+        list.push({ parts, parsed })
         byProject.set(slug, list)
     }
 
@@ -154,7 +143,7 @@ function buildProjects(): DocsProject[] {
 
         const index = entries.find((e) => e.parts.length === 1 && e.parts[0] === 'index.md')
         const overview = toPage(
-            index?.parsed ?? { file: `docs/${slug}/index.md`, data: {}, body: '' },
+            index?.parsed ?? { file: '', data: {}, headings: [], hasBody: false, load: async () => '' },
             base,
             slug,
             START_SLUG,
@@ -164,7 +153,6 @@ function buildProjects(): DocsProject[] {
         overview.title = title
         overview.navTitle = index?.parsed.data.navTitle || 'Overview'
         overview.description ??= project.description
-        overview.text = [project.description, overview.text].join(' ')
 
         const start: DocsSection = {
             slug: START_SLUG,
@@ -178,7 +166,9 @@ function buildProjects(): DocsProject[] {
             ],
         }
 
-        const sectionFolders = [...new Set(entries.filter((e) => e.parts.length === 2).map((e) => e.parts[0]))].sort()
+        const sectionFolders = [
+            ...new Set(entries.filter((e) => e.parts.length === 2).map((e) => e.parts[0])),
+        ].sort()
         const sections = sectionFolders.map((sectionFolder): DocsSection => {
             const sectionSlug = stripOrder(sectionFolder)
             const sectionBase = `${base}/${sectionSlug}`
@@ -192,7 +182,7 @@ function buildProjects(): DocsProject[] {
                 .map((e) => toPage(e.parsed, `${sectionBase}/${stripOrder(e.parts[1])}`, slug, sectionSlug))
 
             // A section index with content becomes the section's landing page.
-            if (sectionIndex && sectionIndex.parsed.body.trim()) {
+            if (sectionIndex && sectionIndex.parsed.hasBody) {
                 const landing = toPage(sectionIndex.parsed, sectionBase, slug, sectionSlug, sectionTitle)
                 landing.navTitle = sectionIndex.parsed.data.navTitle || 'Introduction'
                 pages.unshift(landing)
@@ -208,7 +198,7 @@ function buildProjects(): DocsProject[] {
             title,
             project,
             overview,
-            hasOverviewContent: Boolean(index?.parsed.body.trim()),
+            hasOverviewContent: Boolean(index?.parsed.hasBody),
             isMultiPage: pages.length > 1,
             sections: allSections,
             pages,

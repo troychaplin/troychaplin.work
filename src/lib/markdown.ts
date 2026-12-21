@@ -25,17 +25,10 @@ export function parseFrontMatter(raw: string): { data: Record<string, string>; b
     return { data, body: match[2] }
 }
 
-// Reads a `true` / `false` front matter value; anything else gives the fallback.
-export function readBoolean(value: string | undefined): boolean | undefined {
-    if (value === 'true') return true
-    if (value === 'false') return false
-    return undefined
-}
-
 // Renders markdown to HTML. Heading ids are unique per document; a repeated
 // heading gets -2, -3 and so on.
 export function renderMarkdown(body: string): string {
-    const seen = new Map<string, number>()
+    const seen = new Set<string>()
     const md = new Marked({
         renderer: {
             heading({ tokens, depth, text }) {
@@ -47,9 +40,10 @@ export function renderMarkdown(body: string): string {
                         .replace(/<[^>]+>/g, '')
                         .replace(/[^a-z0-9]+/g, '-')
                         .replace(/^-|-$/g, '') || 'section'
-                const count = (seen.get(base) ?? 0) + 1
-                seen.set(base, count)
-                const id = count === 1 ? base : `${base}-${count}`
+                let id = base
+                let suffix = 2
+                while (seen.has(id)) id = `${base}-${suffix++}`
+                seen.add(id)
                 return `<h${depth} id="${id}">${inner}</h${depth}>\n`
             },
         },

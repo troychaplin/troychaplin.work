@@ -61,8 +61,21 @@ const options: HTMLReactParserOptions = {
                     />
                 )
             }
-            case 'table':
-                return <Table>{rows()}</Table>
+            case 'table': {
+                // Keep authored captions. Pipe tables use their preceding section heading.
+                if (node.children.some((child) => child instanceof Element && child.name === 'caption')) {
+                    return <Table>{rows()}</Table>
+                }
+                for (let sibling = node.prev; sibling; sibling = sibling.prev) {
+                    if (sibling instanceof Element && /^h[1-6]$/.test(sibling.name)) {
+                        const caption = textOf(sibling).trim()
+                        if (caption) return <Table caption={caption} hideCaption>{rows()}</Table>
+                    }
+                }
+                const header = node.children.find((child) => child instanceof Element && child.name === 'thead')
+                const columns = header && textOf(header as DOMNode).trim().split(/\n+/).join(', ')
+                return <Table caption={columns || 'Data table'} hideCaption>{rows()}</Table>
+            }
             case 'thead':
                 return <TableHead>{rows()}</TableHead>
             case 'tbody':

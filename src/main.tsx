@@ -1,16 +1,17 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App.tsx'
-import { SiteLinkProvider } from './blocks/RouterLink'
 import '@troychaplin/parlour-ui/styles.css'
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!
+const app = (
   <StrictMode>
     <BrowserRouter>
-      <SiteLinkProvider>
-        <App />
-      </SiteLinkProvider>
+      <App />
     </BrowserRouter>
-  </StrictMode>,
+  </StrictMode>
 )
+
+if (root.hasAttribute('data-static')) hydrateRoot(root, app)
+else createRoot(root).render(app)

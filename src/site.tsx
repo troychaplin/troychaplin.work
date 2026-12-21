@@ -8,7 +8,7 @@
 */
 import type { ReactNode } from 'react'
 import { getSection, projectPath, projectsIn, sections, type Project, type SectionInfo } from './data/projects'
-import { findDocsPage, sectionTitle } from './lib/docs'
+import { findDocsPage, sectionTitle, type DocsPage } from './lib/docs'
 import { About } from './pages/About'
 import { Overview } from './pages/Overview'
 import { Experience } from './pages/resume/Experience'
@@ -174,6 +174,8 @@ export interface Crumb {
 
 export interface RouteInfo {
     title: string
+    description?: string
+    headings?: DocsPage['headings']
     // The sidebar entry to mark as current.
     activePath?: string
     contentWidth: ContentWidth
@@ -221,6 +223,8 @@ function resolveDocs(path: string): RouteInfo | undefined {
     const shared = {
         title: page === docs.overview ? docs.title : `${page.title} · ${docs.title}`,
         activePath: page.path,
+        description: page.description || docs.project.description,
+        headings: page.headings,
         contentWidth: 'alignwide' as const,
         breadcrumb,
         showBreadcrumb: page.showBreadcrumb,
@@ -269,6 +273,7 @@ export function resolveRoute(pathname: string): RouteInfo {
         return {
             title: page.title,
             activePath: page.path,
+            description: page.description,
             contentWidth: page.contentWidth ?? 'alignwide',
             breadcrumb: crumbs,
             showBreadcrumb: page.breadcrumb ?? true,
@@ -285,6 +290,7 @@ export function resolveRoute(pathname: string): RouteInfo {
     if (path === '/search') {
         return {
             title: 'Search',
+            description: 'Search or browse the site and project documentation.',
             contentWidth: 'alignwide',
             breadcrumb: [{ label: 'Search' }],
             showBreadcrumb: true,

@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@troychaplin/parlour-ui':
-        specifier: 0.6.3
-        version: 0.6.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.7.0
+        version: 0.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       html-react-parser:
         specifier: ^6.1.13
         version: 6.1.13(@types/react@19.3.4)(react@19.3.1)
@@ -197,9 +197,15 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.4(@types/node@26.6.12)(sass-embedded@2.2.0)(sass@1.109.0))
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
       oxlint:
         specifier: ^1.98.0
         version: 1.98.0
+      playwright:
+        specifier: 1.65.2
+        version: 1.65.2
       sass-embedded:
         specifier: ^2.2.0
         version: 2.2.0
@@ -529,8 +535,8 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@troychaplin/parlour-ui@0.6.3':
-    resolution: {integrity: sha512-upYwJYkv195n+FTM/ivfqzBpYYanIf76SFDslrkSdqYfKnfbYiPxb/6eASmXjh6oeOtl41vNiL97O2w60q0EaA==}
+  '@troychaplin/parlour-ui@0.7.0':
+    resolution: {integrity: sha512-o08vqSp210IIhr/omcddxqqsT9wtyc8Bvbl4TIyAxEcLhj421GqULS4wqbHVz4BTr7UKhmATju/uQfG6n285zA==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -687,6 +693,10 @@ packages:
         optional: true
       oxc-transform-react:
         optional: true
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
 
   chokidar@5.0.0:
     resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
@@ -889,6 +899,16 @@ packages:
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
+
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
@@ -1321,7 +1341,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@troychaplin/parlour-ui@0.6.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@troychaplin/parlour-ui@0.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -1405,6 +1425,8 @@ snapshots:
     dependencies:
       '@rolldown/pluginutils': 1.1.2
       vite: 8.4.4(@types/node@26.6.12)(sass-embedded@2.2.0)(sass@1.109.0)
+
+  axe-core@4.14.1: {}
 
   chokidar@5.0.0:
     dependencies:
@@ -1568,6 +1590,12 @@ snapshots:
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
+
+  playwright-core@1.65.2: {}
+
+  playwright@1.65.2:
+    dependencies:
+      playwright-core: 1.65.2
 
   postcss@8.5.35:
     dependencies:

@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { docsPlugin } from './scripts/docs-plugin.ts'
 import react from '@vitejs/plugin-react'
-import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 
 // Google Analytics 4. Not a secret: it ends up in the page source.
@@ -44,23 +46,32 @@ function stripDraftProjects(): Plugin {
   }
 }
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [stripDraftProjects(), react(), googleAnalytics(GA_MEASUREMENT_ID)],
-  css: {
-    preprocessorOptions: {
-      scss: {
-        // Parlour's generated Sass variables and breakpoint mixins. The file
-        // isn't in the package's exports map, so it's reached by path.
-        loadPaths: [
-          fileURLToPath(
-            new URL('./node_modules/@troychaplin/parlour-ui/dist/styles', import.meta.url),
-          ),
-        ],
-        // Puts $parlour-* variables and the below-/above- breakpoint mixins in
-        // scope for every component .scss file. It emits no CSS.
-        additionalData: `@use 'parlour-variables' as *;\n`,
-      },
+// Mirror a directory-index host. Unknown documents must retain the HTTP 404 status.
+function staticPreview(): Plugin {
+  return {
+    name: 'static-preview',
+    configurePreviewServer(server) {
+      const dir = server.config.build.outDir
+      const routes: { path: string }[] = JSON.parse(readFileSync(join(dir, 'routes.json'), 'utf8'))
+      const paths = new Set(routes.map(route => route.path))
+      const missing = readFileSync(join(dir, '404.html'))
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url ?? '/').split('?')[0]
+        const path = pathname.replace(/\/+$/, '') || '/'
+        if (paths.has(path)) {
+          req.url = path === '/' ? '/index.html' : path + '/index.html'
+        } else if (!path.includes('.') || (req.headers.accept?.includes('text/html') && !pathname.endsWith('/index.html'))) {
+          res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
+          res.end(missing)
+          return
+        }
+        next()
+      })
     },
-  },
-})
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  appType: mode === 'static' ? 'mpa' : 'spa',
+  plugins: [docsPlugin(), stripDraftProjects(), react(), googleAnalytics(GA_MEASUREMENT_ID), mode === 'static' && staticPreview()],
+}))

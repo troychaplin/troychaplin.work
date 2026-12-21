@@ -5,14 +5,18 @@
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "scripts": {
+    "test:rendering": "pnpm build && pnpm build:static && node tests/rendering.mjs",
+    "test:mobile": "pnpm build && node tests/mobile.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:static": "tsc -b && node scripts/build-static.mjs",
+    "preview:static": "vite preview --mode static --outDir dist-static",
     "lint": "oxlint",
     "preview": "vite preview",
     "deploy": "pnpm build && sf publish ./dist --prebuilt --space curious-wind --spa true"
   },
   "dependencies": {
-    "@troychaplin/parlour-ui": "0.6.3",
+    "@troychaplin/parlour-ui": "0.7.0",
     "html-react-parser": "^6.1.13",
     "marked": "^18.4.2",
     "react": "^19.3.1",
@@ -24,7 +28,9 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "4.14.1",
     "oxlint": "^1.98.0",
+    "playwright": "1.65.2",
     "sass-embedded": "^2.2.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"

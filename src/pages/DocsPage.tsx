@@ -5,6 +5,7 @@
   The breadcrumb, sidebar and prev/next links come from DocsShell.
 */
 import { Article, Badge, HeroHeader } from '@troychaplin/parlour-ui'
+import { use } from 'react'
 import { useLocation } from 'react-router'
 import { statusColors, statusLabels } from '../data/projects'
 import { findDocsPage, sectionTitle } from '../lib/docs'
@@ -17,7 +18,7 @@ import '../styles/project.scss'
 export function DocsPage() {
     const { pathname } = useLocation()
     const found = findDocsPage(normalizePath(pathname))
-    const html = found?.page.html
+    const html = found?.page.load ? use(found.page.load()) : undefined
     const content = html ? renderDocsHtml(html) : null
 
     if (!found) return <NotFound />
